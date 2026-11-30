@@ -28,9 +28,9 @@ jobs:
           - {gammapy-version: "2.1", python-version: "3.11"}
           - {gammapy-version: "2.1", python-version: "3.12"}
           - {gammapy-version: "2.1", python-version: "3.13"}
-          - {gammapy-version: "2.2rc1", python-version: "3.12", gammapy-data-version: "2.1"}
-          - {gammapy-version: "2.2rc1", python-version: "3.13", gammapy-data-version: "2.1"}
-          - {gammapy-version: "2.2rc1", python-version: "3.14", gammapy-data-version: "2.1"}
+          - {gammapy-version: "2.2", python-version: "3.12"}
+          - {gammapy-version: "2.2", python-version: "3.13"}
+          - {gammapy-version: "2.2", python-version: "3.14"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -63,7 +63,7 @@ jobs:
           python -m pip install --upgrade setuptools
 
           python -m pip install gammapy==${{ matrix.gammapy-version }}
-          git clone --depth 1 --branch v${{ matrix.gammapy-data-version || matrix.gammapy-version }} https://github.com/gammapy/gammapy-data
+          git clone --depth 1 --branch v${{ matrix.gammapy-version }} https://github.com/gammapy/gammapy-data
           export GAMMAPY_DATA=$PWD/gammapy-data/
           python -m pip install .
           python -c "import sys; print(\"Python version : \", sys.version)"
