@@ -13,29 +13,25 @@ permissions:
 
 jobs:
   run_tests:
-    runs-on: ubuntu-latest
+    runs-on: ${{ (matrix.python-version == '3.9' || matrix.python-version == '3.11') && 'ubuntu-22.04' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        gammapy-version: ["1.1", "1.2", "1.3", "2.0", "2.1"]
-        python-version: ["3.9", "3.11", "3.12", "3.13"]
-        exclude:
-          - gammapy-version: 1.1
-            python-version: 3.11
-          - gammapy-version: 1.2
-            python-version: 3.9
-          - gammapy-version: 1.3
-            python-version: 3.9
-          - gammapy-version: 1.1
-            python-version: 3.13
-          - gammapy-version: 1.1
-            python-version: 3.12
-          - gammapy-version: 1.2
-            python-version: 3.13
-          - gammapy-version: 2.0
-            python-version: 3.9
-          - gammapy-version: 2.1
-            python-version: 3.9
+        include:
+          - {gammapy-version: "1.1", python-version: "3.9"}
+          - {gammapy-version: "1.1", python-version: "3.11"}
+          - {gammapy-version: "1.2", python-version: "3.11"}
+          - {gammapy-version: "1.3", python-version: "3.11"}
+          - {gammapy-version: "1.3", python-version: "3.13"}
+          - {gammapy-version: "2.0", python-version: "3.11"}
+          - {gammapy-version: "2.0", python-version: "3.13"}
+          - {gammapy-version: "2.1", python-version: "3.11"}
+          - {gammapy-version: "2.1", python-version: "3.12"}
+          - {gammapy-version: "2.1", python-version: "3.13"}
+          - {gammapy-version: "2.2", python-version: "3.12"}
+          - {gammapy-version: "2.2", python-version: "3.13"}
+          - {gammapy-version: "2.2", python-version: "3.14"}
+          - {gammapy-version: "2.2", python-version: "3.15"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,9 +39,30 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies, download test data, install package and run test
-        run: | 
-          python -m pip install --upgrade pip setuptools wheel pytest
-          if [ ${{ matrix.gammapy-version }} = "1.1" ]; then python -m pip install astropy==5.3.4 numpy==1.22 scipy==1.8; elif [ ${{ matrix.gammapy-version }} = "1.2" ]; then python -m pip install astropy==6.1.7 matplotlib==3.8; else echo "No specific version of astropy and numpy required"; fi
+        run: |
+          # Set constrain (to obtain the expected version for dependency at the time of installation)
+          export PIP_CONSTRAINT="$RUNNER_TEMP/baccmod-constraints.txt"
+          printf '%s\n' 'gammapy==${{ matrix.gammapy-version }}' > "$PIP_CONSTRAINT"
+
+          case "${{ matrix.gammapy-version }}" in
+            1.2|1.3|2.0|2.1) printf '%s\n' 'regions<0.12' >> "$PIP_CONSTRAINT" ;;
+          esac
+
+          if [ "${{ matrix.gammapy-version }}" = "1.1" ]; then
+            printf '%s\n' 'setuptools<82' 'astropy==5.3.4' 'regions<0.11' 'matplotlib<3.9' >> "$PIP_CONSTRAINT"
+            if [ "${{ matrix.python-version }}" = "3.9" ]; then
+              # Lowest supported versions of numpy and scipy (no wheels available for python >= 3.11)
+              printf '%s\n' 'numpy==1.22' 'scipy==1.8' >> "$PIP_CONSTRAINT"
+            else
+              printf '%s\n' 'numpy==1.23.5' 'scipy==1.9.3' >> "$PIP_CONSTRAINT"
+            fi
+          elif [ "${{ matrix.gammapy-version }}" = "1.2" ]; then
+            printf '%s\n' 'astropy==6.0.1' 'matplotlib==3.8' >> "$PIP_CONSTRAINT"
+          fi
+
+          python -m pip install --upgrade pip wheel pytest
+          python -m pip install --upgrade setuptools
+
           python -m pip install gammapy==${{ matrix.gammapy-version }}
           git clone --depth 1 --branch v${{ matrix.gammapy-version }} https://github.com/gammapy/gammapy-data
           export GAMMAPY_DATA=$PWD/gammapy-data/
