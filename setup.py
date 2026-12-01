@@ -9,12 +9,13 @@ with open(path.join(this_directory, 'README.md'), encoding='utf-8') as f:
 setup(
     name='BAccMod',
     packages=find_packages(),
-    version='0.4.1',
+    version='0.5.0_dev',
     license='LGPL v3',
     description='Calculate 2D and 3d acceptance model for creating maps with gammapy (IACT analysis)',
     url='https://github.com/mdebony/BAccMod',
     long_description=long_description,
     long_description_content_type='text/markdown',
+    python_requires='>=3.11',
     install_requires=[
         'gammapy>=1.1,<2.3',
         'numpy<2.6',
@@ -23,6 +24,17 @@ setup(
         'astropy>=4.0,<9.0',
         'regions>=0.7,<0.14'
     ],
+    extras_require={
+        'dev': [
+            'pytest',
+        ],
+        'docs': [
+            'sphinx',
+            'sphinx-autoapi',
+            'sphinx-rtd-theme',
+            'sphinxcontrib-napoleon',
+        ],
+    },
     package_data={
             'baccmod': [
                 'resources/*',
